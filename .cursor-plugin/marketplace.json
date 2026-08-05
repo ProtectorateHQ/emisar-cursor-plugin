@@ -1,0 +1,17 @@
+{
+  "name": "emisar",
+  "owner": {
+    "name": "Emisar",
+    "email": "support@emisar.dev"
+  },
+  "metadata": {
+    "description": "The Emisar plugin for Cursor"
+  },
+  "plugins": [
+    {
+      "name": "emisar",
+      "source": ".",
+      "description": "Connect Cursor to infrastructure through Emisar's declared, policy-controlled actions, approvals, and audit."
+    }
+  ]
+}
