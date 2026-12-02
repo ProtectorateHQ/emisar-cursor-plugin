@@ -38,8 +38,8 @@ read safely.
 - Preserve secrets and personal data. Never print credentials, complete
   environments, unredacted logs, private keys, cookies, or raw debug payloads.
 - If compromise is plausible, preserve forensic evidence. Avoid restarts,
-  deletion, log rotation, cleanup, or credential changes until their evidentiary
-  cost and containment value are understood.
+  deletion, log rotation, cleanup, or credential changes until you understand their evidentiary
+  cost and containment value.
 
 ## Authority modes
 
@@ -47,14 +47,14 @@ Infer only the narrowest mode the operator explicitly requested:
 
 | Mode | What may proceed |
 | --- | --- |
-| **Investigate** | Catalog/history reads and low-risk observational actions whose trusted contract indicates no production state change. |
+| **Investigate** | Catalog/history reads and `low` or `medium` risk observational actions whose trusted contract indicates no production state change. |
 | **Contain** | Investigate, then apply the smallest reversible mitigation inside the named service, environment, and impact after the operator explicitly asks to contain, stabilize, remediate, or stop the bleed. |
 | **Break glass** | Use a separately approved, exact, time-bounded emergency-access plan only when no viable Emisar path exists. Never infer this mode. |
 | **Deploy** | The operator deploys the permanent source-controlled fix. Never infer deployment authority from investigate, contain, code-edit, or break-glass authority. |
 
 "Investigate" means investigate only. A request to "fix," "stabilize," or
 "stop the bleed" may authorize a reversible containment action in the clearly
-named scope; it does not authorize irreversible data loss, a wider fleet, or
+named scope. It does not authorize irreversible data loss, a wider fleet, or
 break-glass access. Ask one concise question when the requested scope or mode is
 not clear enough to proceed safely.
 
@@ -70,7 +70,7 @@ Start a compact working record and update it as evidence changes:
 
 ```text
 Incident: <short factual title>
-State: INVESTIGATING | CONTAINING | CONTAINED | FIXING | WAITING_DEPLOYMENT | VERIFYING | RESOLVED | BLOCKED
+State: INVESTIGATING | CONTAINING | CONTAINED | FIXING | WAITING_DEPLOYMENT | VERIFYING | RESOLVED | BLOCKED | UNRESOLVED
 Scope: <service, environment, exact known targets>
 Impact: <user-visible or operational impact; unknown stays unknown>
 Started/detected: <UTC timestamps or unknown>
@@ -80,8 +80,8 @@ Temporary changes: <exact actions and rollback, or none>
 ```
 
 Give the operator short updates when the state, leading hypothesis, impact, or
-human-owned next step changes. Do not expose hidden reasoning or narrate every
-tool call. State the latest evidence, what it means, and what happens next.
+human-owned next step changes. State the latest evidence, what it means, and
+what happens next.
 
 ## 1. Frame the incident
 
@@ -115,15 +115,17 @@ supply.
 1. Use `list_runners` to inspect connectivity, disabled state, exact runner
    generations, labels, pack deployments, and reported issues in the requested
    scope.
-2. Use `list_packs` with `availability: "all"` when needed to distinguish an
+2. Use `list_packs` with `include: "all"` when needed to distinguish an
    absent action from a trusted but mismatched or undeployed pack. MCP omits
    untrusted and retirement-blocked refs; an operator checks those states on
    the portal's **Packs** page and in audit history.
 3. Use `recent_runs` with the narrowest useful filters. Start with the current
    credential's runs; use account history only when available and relevant.
-4. Use `list_runbooks` with the incident task language, then `get_runbook` for
-   a plausible exact ref. A published runbook may already encode the intended
-   checks and mitigation, but reading it does not authorize execution.
+4. Use `list_runbooks` with one keyword from the incident, such as the service
+   or symptom (`nginx`, `disk`). It matches that text inside a runbook's slug,
+   title, or summary, so a whole sentence finds nothing. Then `get_runbook` for
+   a plausible slug. Its live release may already encode the intended checks and
+   mitigation, but reading it does not authorize execution.
 5. Use connected metrics, logs, traces, alerts, deployment history, and change
    history when available. Query a narrow time range around onset and compare a
    healthy peer or prior baseline when that comparison is valid.
@@ -166,9 +168,11 @@ For a new incident question that no returned continuation already answers:
      even when the action itself is low-risk and changes no production state.
    - A mitigation changes state.
 4. Under **Investigate**, call `run_action` only when the complete trusted
-   descriptor indicates an observational job: `risk: low`, a read/check/list/
-   show purpose, and empty or explicitly non-changing side effects. Otherwise,
-   ask for the required response mode or choose a safer check.
+   descriptor indicates an observational job: `risk: low` or `medium`, a
+   read/check/list/show purpose, and empty or explicitly non-changing side
+   effects. Raw log and application reads are `medium` for the data they return,
+   not for a state change. Otherwise, ask for the required response mode or
+   choose a safer check.
 5. Use exact returned `action_id`, `pack_ref`, runner refs, and schema-valid
    arguments. Refresh `get_action` immediately before execution when the
    catalog observation may be stale.
@@ -177,11 +181,13 @@ For a new incident question that no returned continuation already answers:
    - `evidence`: the concrete observations or run IDs that motivated it.
    - `expected`: the result that would support or refute the hypothesis.
 7. Follow the returned `next` with `wait_for_run` until the response carries no
-   `next`, or you hit the stated `wait_until`. Absence of `next` — not terminal
-   status — means there is nothing further to retrieve: a finished run still
+   `next`, or you hit the stated `wait_until`. Absence of `next`, not terminal
+   status, means there is nothing further to retrieve: a finished run still
    offers one while output remains beyond its preview. Follow it verbatim rather
    than composing your own call. Waiting observes; it does not cancel, approve,
-   or repeat work.
+   or repeat work. If your client returned a task instead of a result, the
+   client does this waiting and hands you the finished `run_action` result;
+   continue from that result's `next`.
 
 Output is incomplete evidence when it is truncated, marked incomplete, or
 absent. Use the run page or a narrower follow-up instead of guessing the
@@ -204,14 +210,21 @@ When evidence supports containment and **Contain** mode is active:
    unless the current request already did so explicitly.
 3. Refresh with `get_action`, then call `run_action` once with exact refs and a
    specific `reason`, `evidence`, and `expected`. Use `execute_runbook` only
-   after `get_runbook` confirms the exact immutable plan and every step fits the
-   response mode.
+   after `get_runbook` confirms every step of the live release fits the response
+   mode, and name that release as `slug@N`. Emisar refuses an older one rather than
+   running it. The execution snapshots the definition it dispatched, so what ran stays
+   readable after the runbook moves on.
 4. When a response is ambiguous and supplies an operation ID, use
    `get_operation`. Never repeat the mutation with a new operation. Do not
    invent operation IDs.
-5. For `pending_approval`, show the approval state and URL, then follow the same
-   run's continuation. Do not ask for a second client-side approval or submit a
-   substitute action.
+5. When a run or runbook returns an `approval.url`, tell the operator once what
+   waits, share that URL, and follow the same run or execution's continuation. When the client
+   returned a task instead, it may show the operator the approval link itself:
+   relay a URL only if you see one, never promise a link you have not seen, and
+   never claim they did not receive one. Do not ask for a second client-side
+   approval or submit a substitute action. If the operator withdraws the request or the action is no
+   longer needed while the run waits, cancel that run with `cancel_run` instead
+   of leaving the request open.
 6. For mixed fan-out results, handle each returned run. Never retry the whole
    fan-out because one target failed.
 7. Follow a supplied contract refresh once. Do not loop deterministic failures,

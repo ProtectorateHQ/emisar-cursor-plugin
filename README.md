@@ -5,15 +5,14 @@ action catalog, without giving the agent an SSH key or an open-ended shell.
 Policy decides what runs, what waits for a person, and what is denied; the
 runner checks the exact pack and arguments again on the host.
 
-This package registers the hosted emisar MCP endpoint with Cursor. It contains
-no credential, code hook, rule, subagent, executable, or second backend. It also
-bundles three portable customer workflows: install and certify a runner, author
-a custom action pack, and respond to a production incident. Tools, runner scope,
-policy, approval, and audit remain in the operator's emisar account.
+This package connects Cursor to the hosted emisar MCP endpoint and bundles
+three workflows: install and certify a runner, author an action pack, and
+respond to a production incident. Tools, runner scope, policy, approval, and
+audit remain in the operator's emisar account.
 
-**Publication status:** local installation is available now. The Cursor
-Marketplace listing is pending. The direct MCP configuration below registers
-the same endpoint without the bundled skills.
+Local installation is available now; the Cursor Marketplace listing is
+pending. The direct MCP configuration below registers the same endpoint
+without the bundled skills.
 
 ## Connect now
 
@@ -44,7 +43,7 @@ Then run a low-risk action such as `linux.uptime`. You are done when the result
 returns to Cursor and the run appears in the emisar audit trail.
 
 The complete setup and troubleshooting guide is at
-[emisar.dev/docs/connect-an-llm](https://emisar.dev/docs/connect-an-llm).
+[emisar.dev/docs/connect-cli-agent](https://emisar.dev/docs/connect-cli-agent).
 
 ## What Cursor receives
 
@@ -64,8 +63,8 @@ does not require another Cursor integration.
 - **Respond to production incidents** investigates first, tests hypotheses with
   read-only actions, contains only within explicit authority, turns the root
   cause into a source-controlled fix, and verifies recovery.
-- **Install Emisar** discovers a host, installs and certifies its runner, checks
-  capability coverage, and recommends a custom pack when the catalog has a gap.
+- **Install Emisar** discovers a host, installs and certifies its runner, selects
+  suitable packs, and recommends custom actions for your team's procedures.
 - **Author a pack** guides restrictive action design, validation, local proof,
   controlled rollout, trust review, and fleet certification.
 
@@ -81,7 +80,7 @@ validation.
 ## Security boundary
 
 The plugin stores no static credential. OAuth tokens are issued through emisar
-and can be revoked from **LLM agents** in the dashboard or from Cursor's MCP
+and can be revoked from **AI agents** in the console or from Cursor's MCP
 settings.
 
 The runner is outbound-only and executes only actions declared in locally
@@ -107,7 +106,7 @@ Cursor files.
 ## Links
 
 - [emisar](https://emisar.dev) and [quickstart](https://emisar.dev/docs/quickstart)
-- [Connect an LLM](https://emisar.dev/docs/connect-an-llm)
+- [Connect a CLI agent](https://emisar.dev/docs/connect-cli-agent)
 - [MCP reference](https://emisar.dev/docs/mcp-reference)
 - [Trust center](https://emisar.dev/trust), [privacy](https://emisar.dev/privacy), and [terms](https://emisar.dev/terms)
 - Support: <support@emisar.dev>; security: <security@emisar.dev>
